@@ -1,0 +1,56 @@
+version: '3.8'
+
+services:
+  aerospike:
+    image: aerospike/aerospike-server:latest
+    container_name: aerospike
+    ports:
+      - "3000:3000"
+      - "3001:3001"
+      - "3002:3002"
+    environment:
+      - NAMESPACE=test
+    volumes:
+      - aerospike-data:/opt/aerospike/data
+    networks:
+      - aerui-network
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: aerui-backend
+    ports:
+      - "3001:3001"
+    environment:
+      - PORT=3001
+      - AEROSPIKE_HOST=aerospike
+      - AEROSPIKE_PORT=3000
+      - AEROSPIKE_NAMESPACE=test
+    depends_on:
+      - aerospike
+    networks:
+      - aerui-network
+    command: npm run dev
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: aerui-frontend
+    ports:
+      - "5173:5173"
+    environment:
+      - VITE_API_URL=http://localhost:3001
+    depends_on:
+      - backend
+    networks:
+      - aerui-network
+    command: npm run dev
+
+networks:
+  aerui-network:
+    driver: bridge
+
+volumes:
+  aerospike-data:
